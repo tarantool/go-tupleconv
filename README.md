@@ -157,16 +157,15 @@ in the following order:
 #### Customization
 `TTConvFactory[Type]` is an interface that can build a mapper from 
 `Type` to each tarantool type.   
-To customize the behavior for specific types, one can 
-inherit from the existing factory and override the necessary methods.  
-For example, let's make the standard factory for conversion from strings to 
-tarantool types always convert `any` type to a string:
+To customize one field type, embed an existing factory and implement the
+corresponding method. Here `GetAnyConverter` keeps the input string `"12"`
+instead of converting it to `uint64(12)` for a field of type `any`:
 ```golang
 type customFactory struct {
     tupleconv.StringToTTConvFactory
 }
 
-func (f *customFactory) MakeTypeToAnyMapper() tupleconv.Converter[string, any] {
+func (f *customFactory) GetAnyConverter() tupleconv.Converter[string, any] {
     return tupleconv.MakeFuncConverter(func(s string) (any, error) {
         return s, nil
     })
@@ -174,10 +173,11 @@ func (f *customFactory) MakeTypeToAnyMapper() tupleconv.Converter[string, any] {
 
 func example() {
     factory := &customFactory{}
-    spaceFmt := []tupleconv.SpaceField{{Type: "any"}}
+    spaceFmt := []tupleconv.SpaceField{{Type: tupleconv.TypeAny}}
     converters, _ := tupleconv.MakeTypeToTTConverters[string](factory, spaceFmt)
 
-    res, err := converters[0].Convert("12") // "12" <nil>
+    res, err := converters[0].Convert("12")
+    fmt.Printf("%T(%v) %v\n", res, res, err) // string(12) <nil>
 }
 ```
 

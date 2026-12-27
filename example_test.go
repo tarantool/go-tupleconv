@@ -159,24 +159,24 @@ type customFactory struct {
 	tupleconv.StringToTTConvFactory
 }
 
-func (f *customFactory) MakeTypeToAnyMapper() tupleconv.Converter[string, any] {
+func (f *customFactory) GetAnyConverter() tupleconv.Converter[string, any] {
 	return tupleconv.MakeFuncConverter(func(s string) (any, error) {
 		return s, nil
 	})
 }
 
-// ExampleTTConvFactory_custom demonstrates how to customize the behavior of TTConvFactory
-// by inheriting from it and overriding the necessary functions.
+// ExampleTTConvFactory_custom keeps strings in fields of type any instead of
+// converting numeric strings to numbers.
 func ExampleTTConvFactory_custom() {
-	facture := &customFactory{}
+	factory := &customFactory{}
 	spaceFmt := []tupleconv.SpaceField{{Type: tupleconv.TypeAny}}
-	converters, _ := tupleconv.MakeTypeToTTConverters[string](facture, spaceFmt)
+	converters, _ := tupleconv.MakeTypeToTTConverters[string](factory, spaceFmt)
 
 	res, err := converters[0].Convert("12")
-	fmt.Println(res, err)
+	fmt.Printf("%T(%v) %v\n", res, res, err)
 
 	// Output:
-	// 12 <nil>
+	// string(12) <nil>
 }
 
 const server = "127.0.0.1:3014"
