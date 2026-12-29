@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- `StringToDatetimeConverter` now reads negative and extended years emitted
+  by `DatetimeToStringConverter` with either a numeric offset or a named timezone.
+
 ## [v2.0.0] - 2026-10-29
 
 The release updates the module to v2 and the `go-tarantool` connector to v3.
