@@ -160,6 +160,12 @@ func TestConverters(t *testing.T) {
 			{value: "2020-08-22T11:27:43*123456789-02:00", isErr: true},
 			{value: "2023-08-30T12:06:05.120 Tatuin", isErr: true},
 			{value: "2023-08-30 Europe/Moscow", isErr: true},
+			{value: "10100-02-29T00:00:00+0000", isErr: true},
+			{value: "12345-13-01T00:00:00+0000", isErr: true},
+			{value: "-0001-02-29T00:00:00 UTC", isErr: true},
+			{value: "--0001-01-01T00:00:00+0000", isErr: true},
+			{value: "5879612-01-01T00:00:00 UTC", isErr: true},
+			{value: "99999999999999999999-01-01T00:00:00+0000", isErr: true},
 		},
 		tupleconv.MakeStringToUUIDConverter(): {
 			// Basic.
@@ -337,6 +343,31 @@ func TestMakeDatetimeToStringConverter(t *testing.T) {
 	}
 	converter := tupleconv.MakeDatetimeToStringConverter()
 	HelperTestConverter[datetime.Datetime, string](t, converter, cases)
+}
+
+func TestDatetimeExtendedYearRoundTrip(t *testing.T) {
+	paris, err := time.LoadLocation("Europe/Paris")
+	require.NoError(t, err)
+	offset := time.FixedZone(datetime.NoTimezone, 5*3600+30*60)
+	encode := tupleconv.MakeDatetimeToStringConverter()
+	decode := tupleconv.MakeStringToDatetimeConverter()
+	for _, tm := range []time.Time{
+		time.Date(-1, 1, 1, 0, 0, 0, 0, offset),
+		time.Date(12345, 7, 1, 12, 30, 45, 123456789, paris),
+		time.Date(-400, 2, 29, 12, 30, 45, 0, time.UTC),
+		time.Date(10000, 2, 29, 12, 30, 45, 123456789, offset),
+		time.Unix(-185604722870400, 0).UTC(),
+		time.Unix(185480451417600, 0).UTC(),
+	} {
+		t.Run(tm.String(), func(t *testing.T) {
+			want := getDatetimeWithValidate(t, tm)
+			s, err := encode.Convert(want)
+			require.NoError(t, err)
+			got, err := decode.Convert(s)
+			require.NoError(t, err)
+			assert.Equal(t, want, got)
+		})
+	}
 }
 
 func TestMakeIntervalToStringConverter(t *testing.T) {

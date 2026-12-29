@@ -181,6 +181,7 @@ func (StringToUUIDConverter) Convert(src string) (any, error) {
 }
 
 // StringToDatetimeConverter is a converter from string to datetime.Datetime.
+// The year may be negative or have more than four digits.
 // Time formats used:
 // - 2006-01-02T15:04:05.999999999-0700
 // - 2006-01-02T15:04:05.999999999 Europe/Moscow.
@@ -196,11 +197,44 @@ const (
 	dateTimeOffsetLayout = "2006-01-02T15:04:05.999999999-0700"
 )
 
+// parseDatetime also accepts years outside the four digits supported by time.Parse.
+func parseDatetime(layout, date string, loc *time.Location) (time.Time, error) {
+	// Skip a possible leading sign when looking for the month separator.
+	end := 0
+	if len(date) > 4 {
+		end = strings.IndexByte(date[1:], '-') + 1
+	}
+	if end <= 4 {
+		return time.ParseInLocation(layout, date, loc)
+	}
+	year, err := strconv.ParseInt(date[:end], 10, 32)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	// Parse the remaining fields in year zero, a leap year. Apply named
+	// timezone rules only once the actual year is known.
+	tm, err := time.ParseInLocation(layout[4:], date[end:], time.UTC)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if layout == dateTimeOffsetLayout {
+		loc = tm.Location()
+	}
+	result := time.Date(int(year), tm.Month(), tm.Day(), tm.Hour(), tm.Minute(),
+		tm.Second(), tm.Nanosecond(), loc)
+	// time.Date normalizes February 29 to March 1 in non-leap years.
+	if result.Day() != tm.Day() {
+		return time.Time{}, fmt.Errorf("parsing time %q: day out of range", date)
+	}
+	return result, nil
+}
+
 // Convert is the implementation of Converter[string, any] for StringToDatetimeConverter.
 func (StringToDatetimeConverter) Convert(src string) (any, error) {
 	date, tzName, ok := strings.Cut(src, " ")
 	if !ok {
-		tm, err := time.Parse(dateTimeOffsetLayout, src)
+		tm, err := parseDatetime(dateTimeOffsetLayout, date, time.UTC)
 		if err != nil {
 			return nil, err
 		}
@@ -212,7 +246,7 @@ func (StringToDatetimeConverter) Convert(src string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	tm, err := time.ParseInLocation(dateTimeLayout, date, loc)
+	tm, err := parseDatetime(dateTimeLayout, date, loc)
 	if err != nil {
 		return nil, err
 	}
