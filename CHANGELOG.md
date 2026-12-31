@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- `StringToTTConvFactory` no longer converts strings to intervals for
+  `scalar` fields (#13).
+
 ## [v2.0.0] - 2026-10-29
 
 The release updates the module to v2 and the `go-tarantool` connector to v3.

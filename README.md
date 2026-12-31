@@ -143,15 +143,17 @@ converted to empty string.
 
 
 #### String to any/scalar
-When converting to `any`/`scalar` with `StringToTTConvFactory`, by default, 
-an attempt will be made to convert them to the following types, 
-in the following order:
+For `any` and `scalar` fields, `StringToTTConvFactory` tries the following
+types in order and uses the first successful conversion.
+
 - `number`
 - `decimal`
 - `boolean`
 - `datetime`
 - `uuid`
-- `interval`
+- `interval` (`any` only)
+- `array` (`any` only)
+- `map` (`any` only)
 - `string`
 
 #### Customization

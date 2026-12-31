@@ -329,18 +329,8 @@ func TestStringToTTConvFactory(t *testing.T) {
 			{value: "", isNullable: true, expected: ""},
 			{value: "09b56913-11f0-4fa4-b5d0-901b5efa532a", expected: someUUID},
 			{value: "2020-08-22T11:27:43.123456789-0200", expected: datetime1},
-			{
-				value: "1,2,3,4,5,6,7,8,1",
-				expected: datetime.Interval{
-					Year: 1, Month: 2, Week: 3, Day: 4, Hour: 5, Min: 6, Sec: 7, Nsec: 8, Adjust: 1,
-				},
-			},
-			{
-				value: "-11,-1110,0,0,0,0,0,1,2",
-				expected: datetime.Interval{
-					Year: -11, Month: -1110, Nsec: 1, Adjust: 2,
-				},
-			},
+			{value: "1,2,3,4,5,6,7,8,1", expected: "1,2,3,4,5,6,7,8,1"},
+			{value: "-11,-1110,0,0,0,0,0,1,2", expected: "-11,-1110,0,0,0,0,0,1,2"},
 		},
 		tupleconv.TypeDecimal: {
 			{
@@ -594,6 +584,22 @@ func TestMakeTypeToTTConverters_basic(t *testing.T) {
 			assert.Equal(t, string(spaceFmt[i].Type), converted)
 		}
 	}
+}
+
+func TestMakeTypeToTTConverters_intervalFields(t *testing.T) {
+	const input = "1,2,3,4,5,6,7,8,0"
+	fac := tupleconv.MakeStringToTTConvFactory()
+	converters, err := tupleconv.MakeTypeToTTConverters[string](fac, []tupleconv.SpaceField{
+		{Type: tupleconv.TypeScalar},
+		{Type: tupleconv.TypeAny},
+		{Type: tupleconv.TypeInterval},
+	})
+	require.NoError(t, err)
+
+	got, err := tupleconv.MakeMapper(converters).Map([]string{input, input, input})
+	require.NoError(t, err)
+	interval := datetime.Interval{Year: 1, Month: 2, Week: 3, Day: 4, Hour: 5, Min: 6, Sec: 7, Nsec: 8}
+	assert.Equal(t, []any{input, interval, interval}, got)
 }
 
 func TestMakeTypeToTTConverters_unexpected_type(t *testing.T) {
