@@ -192,7 +192,6 @@ func (fac StringToTTConvFactory) GetScalarConverter() Converter[string, any] {
 		fac.GetBooleanConverter(),
 		fac.GetDatetimeConverter(),
 		fac.GetUUIDConverter(),
-		fac.GetIntervalConverter(),
 		fac.GetStringConverter(),
 	})
 }
